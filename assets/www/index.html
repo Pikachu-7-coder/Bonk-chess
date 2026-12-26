@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BONK! Chess 2.5D — Cartoon Comedy Chess</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-biome="meadow">
+  <!-- Layered Cartoon Sky Backdrop Decorations -->
+  <div class="bg-decor" aria-hidden="true">
+    <div class="sun-glow"></div>
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="cloud cloud-3"></div>
+    <div class="hills-back"></div>
+    <div class="hills-front"></div>
+  </div>
+
+  <!-- Full-viewport High-FPS VFX Canvas Overlay -->
+  <canvas id="vfx-canvas"></canvas>
+
+  <!-- Viewport-anchored Hint Arrow & Floating Piece Animation Layers (outside perspective stage!) -->
+  <svg id="hint-overlay" class="hint-overlay" aria-hidden="true"></svg>
+  <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+
+  <!-- Main App Shell -->
+  <div id="app" class="app-shell">
+    <!-- Top HUD Bar (shown during gameplay) -->
+    <header id="hud-bar" class="hud-bar hidden">
+      <div class="hud-left">
+        <button id="btn-home" class="pill-btn icon-btn" title="Main Menu" aria-label="Main Menu">🏠</button>
+        <button id="btn-levels" class="pill-btn level-pill" title="Choose Level">
+          <span id="hud-level-badge">LVL 1</span>
+          <span id="hud-biome-name" class="sub-tag">Sunny Meadow</span>
+        </button>
+        <div class="pill-stat" title="Total Coins">🪙 <span id="hud-coins">0</span></div>
+        <div class="pill-stat" title="Total Stars">⭐ <span id="hud-stars">0</span></div>
+      </div>
+
+      <div class="hud-center">
+        <div id="turn-pill" class="turn-pill white-turn">
+          <span class="turn-dot"></span>
+          <span id="turn-text">White's Turn</span>
+        </div>
+        <div id="status-banner" class="status-banner hidden">CHECK!</div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-undo" class="pill-btn icon-btn" title="Undo Move">↩️</button>
+        <button id="btn-hint" class="pill-btn icon-btn" title="Hint">💡</button>
+        <button id="btn-flip" class="pill-btn icon-btn" title="Flip Board">🔄</button>
+        <button id="btn-restart" class="pill-btn icon-btn" title="Restart Match">🔁</button>
+        <div class="audio-menu-wrap">
+          <button id="btn-audio" class="pill-btn icon-btn" title="Audio Settings">🔊</button>
+          <div id="audio-popover" class="audio-popover hidden">
+            <div class="audio-title">🎵 Audio Studio</div>
+            <label class="toggle-row">
+              <span>Looping Music</span>
+              <input type="checkbox" id="chk-bgm" checked />
+            </label>
+            <label class="toggle-row">
+              <span>Comedy SFX</span>
+              <input type="checkbox" id="chk-sfx" checked />
+            </label>
+            <label class="slider-row">
+              <span>Volume</span>
+              <input type="range" id="rng-vol" min="0" max="100" value="70" />
+            </label>
+            <div class="track-picker">
+              <button id="btn-prev-track" class="mini-btn" aria-label="Previous track">◀</button>
+              <span id="track-name">Bouncy Kingdom</span>
+              <button id="btn-next-track" class="mini-btn" aria-label="Next track">▶</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Boss Rule / Daily Puzzle Contextual Banner -->
+    <div id="context-banner" class="context-banner hidden">
+      <span id="context-banner-text">👑 Boss Rule: Armor Plate</span>
+      <button id="btn-puzzle-retry" class="mini-btn hidden">↺ Retry</button>
+      <button id="btn-puzzle-next" class="mini-btn hidden">Next ▶</button>
+    </div>
+
+    <!-- Main 2.5D Play Arena -->
+    <main class="arena-wrap">
+      <!-- Side Panel: Opponent / Black -->
+      <aside id="panel-black" class="player-panel black-panel hidden">
+        <div class="player-card">
+          <div class="avatar-bubble" id="black-avatar">🐸</div>
+          <div class="player-meta">
+            <div class="player-name" id="black-name">Sir Doofus</div>
+            <div class="player-sub" id="black-sub">Silly Rookie • 400</div>
+          </div>
+          <div class="clock-chip hidden" id="black-clock">03:00</div>
+        </div>
+        <div class="comic-bubble hidden" id="black-bubble">Ooh, shiny horsey!</div>
+        <div class="trophy-tray">
+          <div class="tray-label">Captured <span id="black-adv" class="adv-badge"></span></div>
+          <div class="tray-pieces" id="captured-by-black"></div>
+        </div>
+      </aside>
+
+      <!-- 2.5D Perspective Board Stage -->
+      <section class="board-stage" id="board-stage">
+        <div class="board-shake-wrap" id="board-shake">
+          <div class="board-3d" id="board-3d">
+            <div class="board-rim-top">
+              <div class="board-grid" id="board-grid" role="grid" aria-label="Cartoon Chess Board"></div>
+              <div class="coord-files" id="coord-files" aria-hidden="true"></div>
+              <div class="coord-ranks" id="coord-ranks" aria-hidden="true"></div>
+            </div>
+            <!-- 2.5D Extruded Slab Sides -->
+            <div class="board-lip-front" aria-hidden="true"></div>
+            <div class="board-lip-shadow" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Side Panel: Player / White -->
+      <aside id="panel-white" class="player-panel white-panel hidden">
+        <div class="player-card">
+          <div class="avatar-bubble" id="white-avatar">😄</div>
+          <div class="player-meta">
+            <div class="player-name" id="white-name">You (Sunny)</div>
+            <div class="player-sub" id="white-sub">Streak: 0 🔥</div>
+          </div>
+          <div class="clock-chip hidden" id="white-clock">03:00</div>
+        </div>
+        <div class="comic-bubble hidden" id="white-bubble">Ready to bonk!</div>
+        <div class="trophy-tray">
+          <div class="tray-label">Captured <span id="white-adv" class="adv-badge"></span></div>
+          <div class="tray-pieces" id="captured-by-white"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bonk Battle Power Bar (shown only in Bonk Battle mode) -->
+    <div id="bonk-bar" class="bonk-bar hidden">
+      <div class="meter-wrap" title="Capture or give check to fill Bonk Meter!">
+        <span class="meter-label" id="bonk-meter-label">⚡ 0%</span>
+        <div class="meter-track">
+          <div id="bonk-meter-fill" class="meter-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+      <div class="power-btns">
+        <button id="btn-pwr-shield" class="pwr-btn" disabled title="Protect 1 piece for 1 enemy turn">🛡️<span>Shield</span></button>
+        <button id="btn-pwr-banana" class="pwr-btn" disabled title="Block 1 empty square for 1 turn">🍌<span>Banana</span></button>
+        <button id="btn-pwr-hop" class="pwr-btn" disabled title="Jump pawn over piece ahead">🦘<span>Hop</span></button>
+      </div>
+    </div>
+
+    <!-- Footer Mini Tip during Gameplay -->
+    <footer id="game-footer" class="game-footer hidden">
+      <div id="move-ticker" class="move-ticker">Tap or drag any cartoon piece to start!</div>
+      <div class="sound-chip" id="last-sfx-chip">🎵 Music Ready</div>
+    </footer>
+  </div>
+
+  <!-- START / TITLE OVERLAY (live 2.5D board peeks right behind!) -->
+  <div id="start-overlay" class="modal-overlay start-overlay">
+    <div class="start-card">
+      <div class="start-logo-wrap">
+        <img id="start-logo-img" class="start-logo-img" src="logo.png" alt="BONK! Chess Logo" />
+      </div>
+      <div class="logo-badge">2.5D OFFLINE EDITION</div>
+      <h1 class="game-title">
+        <span class="title-bonk">BONK!</span>
+        <span class="title-chess">CHESS</span>
+      </h1>
+      <p class="start-tagline">Goofy cartoon characters • Comedy sound per move • Explosive capture VFX • Endless AI levels!</p>
+
+      <div class="mode-switch" role="group" aria-label="Game Rule Mode">
+        <button id="btn-mode-bonk" class="mode-chip active">⚡ Bonk Battle</button>
+        <button id="btn-mode-classic" class="mode-chip">♟️ Classic Chess</button>
+      </div>
+
+      <div class="start-actions">
+        <button id="btn-continue" class="candy-btn btn-continue btn-xl hidden">
+          <span class="btn-emoji">▶️</span>
+          <span class="btn-text">
+            <strong>CONTINUE</strong>
+            <small id="continue-match-hint">Resume saved match</small>
+          </span>
+        </button>
+
+        <button id="btn-play-pvc" class="candy-btn btn-primary btn-xl">
+          <span class="btn-emoji">🤖</span>
+          <span class="btn-text">
+            <strong>PLAY vs AI</strong>
+            <small id="start-level-hint">Endless Mode • Level 1</small>
+          </span>
+        </button>
+
+        <button id="btn-play-pvp" class="candy-btn btn-secondary btn-xl">
+          <span class="btn-emoji">👥</span>
+          <span class="btn-text">
+            <strong>PLAY PvP</strong>
+            <small>2 Players Local Battle</small>
+          </span>
+        </button>
+      </div>
+
+      <div class="start-sub-actions">
+        <button id="btn-open-levels" class="candy-btn btn-amber">🗺️ Levels</button>
+        <button id="btn-open-puzzle" class="candy-btn btn-mint">📅 Daily</button>
+        <button id="btn-open-shop" class="candy-btn btn-pink">🛍️ Shop</button>
+        <button id="btn-open-tutorial" class="candy-btn btn-purple">❓ Guide</button>
+      </div>
+
+      <div class="start-stats">
+        <button id="btn-toggle-bgm-start" class="stat-music-btn">🎵 Music: ON</button>
+        <span>🏆 Lvl <strong id="stat-best-lvl">1</strong></span>
+        <span>⭐ <strong id="stat-stars">0</strong></span>
+        <span>🪙 <strong id="stat-coins">0</strong></span>
+        <span class="hidden">💥 <strong id="stat-captures">0</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PVP SETUP MODAL -->
+  <div id="pvp-modal" class="modal-overlay hidden">
+    <div class="dialog-card">
+      <div class="dialog-header">
+        <h2>👥 PvP Local Battle</h2>
+        <button class="close-x" data-close="pvp-modal">✕</button>
+      </div>
+      <div class="form-grid">
+        <label class="field-box">
+          <span>White Player (Sunny Kingdom)</span>
+          <input type="text" id="pvp-p1-name" maxlength="16" value="Player 1" />
+        </label>
+        <label class="field-box">
+          <span>Black Player (Cheeky Clan)</span>
+          <input type="text" id="pvp-p2-name" maxlength="16" value="Player 2" />
+        </label>
+        <label class="field-box">
+          <span>2.5D Arena Theme</span>
+          <select id="pvp-biome"></select>
+        </label>
+        <label class="field-box">
+          <span>Turn Clock (Optional)</span>
+          <select id="pvp-timer">
+            <option value="0">No Timer (Chill)</option>
+            <option value="180">3 Minutes</option>
+            <option value="300">5 Minutes</option>
+            <option value="600">10 Minutes</option>
+          </select>
+        </label>
+        <label class="toggle-row full-span">
+          <span>Auto-flip board after each move</span>
+          <input type="checkbox" id="pvp-autoflip" />
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button id="btn-start-pvp-go" class="candy-btn btn-primary btn-lg">Start Battle! ⚔️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENDLESS LEVELS MODAL -->
+  <div id="levels-modal" class="modal-overlay hidden">
+    <div class="dialog-card levels-card">
+      <div class="dialog-header">
+        <h2>🗺️ Endless AI Ladder (Level 1 → ∞)</h2>
+        <button class="close-x" data-close="levels-modal">✕</button>
+      </div>
+      <div class="levels-pager">
+        <button id="btn-lvl-prev" class="mini-btn">◀ Prev</button>
+        <span id="levels-range-label">Levels 1 – 15</span>
+        <button id="btn-lvl-next" class="mini-btn">Next ▶</button>
+      </div>
+      <div id="levels-grid" class="levels-grid"></div>
+      <div class="levels-footer">
+        <button id="btn-jump-frontier" class="candy-btn btn-primary">Jump to Current Frontier 🚀</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROMOTION PICKER MODAL -->
+  <div id="promo-modal" class="modal-overlay hidden">
+    <div class="dialog-card promo-card">
+      <h2>✨ Pawn Glow-Up!</h2>
+      <p>Pick your cartoon upgrade:</p>
+      <div class="promo-choices" id="promo-choices"></div>
+    </div>
+  </div>
+
+  <!-- ENDGAME RESULT MODAL -->
+  <div id="result-modal" class="modal-overlay hidden">
+    <div class="dialog-card result-card">
+      <div class="result-emoji" id="result-emoji">🏆</div>
+      <h2 id="result-title">VICTORY!</h2>
+      <p id="result-subtitle">Checkmate! You bonked Sir Doofus!</p>
+      <div class="result-stars" id="result-stars">⭐⭐⭐</div>
+      <div class="result-stats" id="result-stats"></div>
+      <div class="dialog-actions">
+        <button id="btn-result-secondary" class="candy-btn btn-secondary btn-lg">Main Menu</button>
+        <button id="btn-result-primary" class="candy-btn btn-primary btn-lg">Next Level →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COSMETIC COIN SHOP MODAL -->
+  <div id="shop-modal" class="modal-overlay hidden">
+    <div class="dialog-card shop-card">
+      <div class="dialog-header">
+        <h2>🛍️ Cosmetic Shop</h2>
+        <div class="shop-coins-pill">🪙 <span id="shop-coins">0</span></div>
+        <button class="close-x" data-close="shop-modal">✕</button>
+      </div>
+      <div class="shop-tabs">
+        <button class="shop-tab active" data-tab="costumes">👑 Costumes</button>
+        <button class="shop-tab" data-tab="vfx">💥 Kill VFX</button>
+        <button class="shop-tab" data-tab="themes">🎨 Themes</button>
+      </div>
+      <div id="shop-grid" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- 30-SECOND TUTORIAL & 3-STAR GUIDE MODAL -->
+  <div id="tutorial-modal" class="modal-overlay hidden">
+    <div class="dialog-card tutorial-card">
+      <div class="dialog-header">
+        <h2>❓ Quick Guide (30 sec)</h2>
+        <button class="close-x" data-close="tutorial-modal">✕</button>
+      </div>
+      <div class="tut-slide">
+        <div id="tut-emoji" class="tut-emoji">⚡</div>
+        <h3 id="tut-title">Bonk Battle Mode</h3>
+        <p id="tut-body"></p>
+      </div>
+      <div id="tut-dots" class="tut-dots"></div>
+      <div class="dialog-actions">
+        <button id="btn-tut-prev" class="candy-btn btn-amber">◀ Back</button>
+        <button id="btn-tut-next" class="candy-btn btn-primary">Next ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts loaded in dependency order (zero bundler / works from disk or server) -->
+  <script src="chess-engine.js"></script>
+  <script src="characters.js"></script>
+  <script src="audio.js"></script>
+  <script src="vfx.js"></script>
+  <script src="ai.js"></script>
+  <script src="puzzles.js"></script>
+  <script src="shop.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
